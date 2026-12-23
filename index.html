@@ -1,0 +1,611 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Blunderbot, 0.1 Elo</title>
+<meta name="claude:search" content="Brown wooden-style board with Cburnett pieces. A chess game against a deliberately terrible bot that picks the worst legal move it can find. A coin flip picks your color, and each bot move is graded as a blunder, mistake or inaccuracy. Also known as a worst chess bot.">
+<style>
+:root{box-sizing:border-box;color-scheme:light;--bg:#eef0e6;--ink:#1d2b22;--light:#e4dcc0;--dark:#5f7f5c;--hot:#c2255c;--sel:#f2c53d;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media(prefers-color-scheme:dark){:root:not([data-theme="light"]){color-scheme:dark;--bg:#18221c;--ink:#e9eddf;--hot:#ff6b9a}}
+:root[data-theme="dark"]{color-scheme:dark;--bg:#18221c;--ink:#e9eddf;--hot:#ff6b9a}
+*{box-sizing:inherit}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 system-ui,sans-serif}
+main{max-width:520px;margin:auto;padding:16px}
+h1{font:700 2.2rem/1.1 Georgia,serif;margin:0}
+h1 span{display:inline-block;transform:rotate(180deg)}
+#say{min-height:3em;margin:12px 0;border-left:4px solid var(--hot);padding-left:10px}
+#board{display:grid;grid-template-columns:repeat(8,1fr);aspect-ratio:1;container-type:inline-size;border:3px solid var(--ink)}
+.sq{border:0;padding:0;aspect-ratio:1;background:var(--light);font-size:10cqw;line-height:1;cursor:pointer;position:relative;min-width:0;touch-action:none;user-select:none;-webkit-user-select:none}
+.ghost{position:fixed;pointer-events:none;transform:translate(-50%,-50%);line-height:1;z-index:9}
+.sq.d{background:var(--dark)}
+.sq.last{box-shadow:inset 0 0 0 3px var(--hot)}
+.sq.sel{background:var(--sel)}
+.sq.to::after{content:"";position:absolute;inset:38%;border-radius:50%;background:rgba(20,80,30,.45)}
+.w{color:#fff;text-shadow:0 0 2px #000,0 0 2px #000,0 0 2px #000}
+.b{color:#111;text-shadow:0 0 2px #fff}
+.bar{display:flex;gap:8px;flex-wrap:wrap;margin:12px 0}
+button.c,select{font:inherit;padding:8px 14px;background:transparent;color:var(--ink);border:2px solid var(--ink);border-radius:6px}
+option{background:var(--bg)}
+ol{padding-left:2em;margin:0}
+li b{color:var(--hot)}
+.pc{display:block;width:100%;height:100%;background-size:cover;pointer-events:none}
+.pc.wp{background-image:url('data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSI0NSIgaGVpZ2h0PSI0NSI+PHBhdGggZD0iTTIyLjUgOWMtMi4yMSAwLTQgMS43OS00IDQgMCAuODkuMjkgMS43MS43OCAyLjM4QzE3LjMzIDE2LjUgMTYgMTguNTkgMTYgMjFjMCAyLjAzLjk0IDMuODQgMi40MSA1LjAzLTMgMS4wNi03LjQxIDUuNTUtNy40MSAxMy40N2gyM2MwLTcuOTItNC40MS0xMi40MS03LjQxLTEzLjQ3IDEuNDctMS4xOSAyLjQxLTMgMi40MS01LjAzIDAtMi40MS0xLjMzLTQuNS0zLjI4LTUuNjIuNDktLjY3Ljc4LTEuNDkuNzgtMi4zOCAwLTIuMjEtMS43OS00LTQtNHoiIGZpbGw9IiNmZmYiIHN0cm9rZT0iIzAwMCIgc3Ryb2tlLXdpZHRoPSIxLjUiIHN0cm9rZS1saW5lY2FwPSJyb3VuZCIvPjwvc3ZnPg==')}
+.pc.wb{background-image:url('data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSI0NSIgaGVpZ2h0PSI0NSI+PGcgZmlsbD0ibm9uZSIgZmlsbC1ydWxlPSJldmVub2RkIiBzdHJva2U9IiMwMDAiIHN0cm9rZS13aWR0aD0iMS41IiBzdHJva2UtbGluZWNhcD0icm91bmQiIHN0cm9rZS1saW5lam9pbj0icm91bmQiPjxnIGZpbGw9IiNmZmYiIHN0cm9rZS1saW5lY2FwPSJidXR0Ij48cGF0aCBkPSJNOSAzNmMzLjM5LS45NyAxMC4xMS40MyAxMy41LTIgMy4zOSAyLjQzIDEwLjExIDEuMDMgMTMuNSAyIDAgMCAxLjY1LjU0IDMgMi0uNjguOTctMS42NS45OS0zIC41LTMuMzktLjk3LTEwLjExLjQ2LTEzLjUtMS0zLjM5IDEuNDYtMTAuMTEuMDMtMTMuNSAxLTEuMzU0LjQ5LTIuMzIzLjQ3LTMtLjUgMS4zNTQtMS45NCAzLTIgMy0yeiIvPjxwYXRoIGQ9Ik0xNSAzMmMyLjUgMi41IDEyLjUgMi41IDE1IDAgLjUtMS41IDAtMiAwLTIgMC0yLjUtMi41LTQtMi41LTQgNS41LTEuNSA2LTExLjUtNS0xNS41LTExIDQtMTAuNSAxNC01IDE1LjUgMCAwLTIuNSAxLjUtMi41IDQgMCAwLS41LjUgMCAyeiIvPjxwYXRoIGQ9Ik0yNSA4YTIuNSAyLjUgMCAxIDEtNSAwIDIuNSAyLjUgMCAxIDEgNSAweiIvPjwvZz48cGF0aCBkPSJNMTcuNSAyNmgxME0xNSAzMGgxNW0tNy41LTE0LjV2NU0yMCAxOGg1IiBzdHJva2UtbGluZWpvaW49Im1pdGVyIi8+PC9nPjwvc3ZnPg==')}
+.pc.wn{background-image:url('data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSI0NSIgaGVpZ2h0PSI0NSI+PGcgZmlsbD0ibm9uZSIgZmlsbC1ydWxlPSJldmVub2RkIiBzdHJva2U9IiMwMDAiIHN0cm9rZS13aWR0aD0iMS41IiBzdHJva2UtbGluZWNhcD0icm91bmQiIHN0cm9rZS1saW5lam9pbj0icm91bmQiPjxwYXRoIGQ9Ik0yMiAxMGMxMC41IDEgMTYuNSA4IDE2IDI5SDE1YzAtOSAxMC02LjUgOC0yMSIgZmlsbD0iI2ZmZiIvPjxwYXRoIGQ9Ik0yNCAxOGMuMzggMi45MS01LjU1IDcuMzctOCA5LTMgMi0yLjgyIDQuMzQtNSA0LTEuMDQyLS45NCAxLjQxLTMuMDQgMC0zLTEgMCAuMTkgMS4yMy0xIDItMSAwLTQuMDAzIDEtNC00IDAtMiA2LTEyIDYtMTJzMS44OS0xLjkgMi0zLjVjLS43My0uOTk0LS41LTItLjUtMyAxLTEgMyAyLjUgMyAyLjVoMnMuNzgtMS45OTIgMi41LTNjMSAwIDEgMyAxIDMiIGZpbGw9IiNmZmYiLz48cGF0aCBkPSJNOS41IDI1LjVhLjUuNSAwIDEgMS0xIDAgLjUuNSAwIDEgMSAxIDB6bTUuNDMzLTkuNzVhLjUgMS41IDMwIDEgMS0uODY2LS41LjUgMS41IDMwIDEgMSAuODY2LjV6IiBmaWxsPSIjMDAwIi8+PC9nPjwvc3ZnPg==')}
+.pc.wr{background-image:url('data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSI0NSIgaGVpZ2h0PSI0NSI+PGcgZmlsbD0iI2ZmZiIgZmlsbC1ydWxlPSJldmVub2RkIiBzdHJva2U9IiMwMDAiIHN0cm9rZS13aWR0aD0iMS41IiBzdHJva2UtbGluZWNhcD0icm91bmQiIHN0cm9rZS1saW5lam9pbj0icm91bmQiPjxwYXRoIGQ9Ik05IDM5aDI3di0zSDl2M3ptMy0zdi00aDIxdjRIMTJ6bS0xLTIyVjloNHYyaDVWOWg1djJoNVY5aDR2NSIgc3Ryb2tlLWxpbmVjYXA9ImJ1dHQiLz48cGF0aCBkPSJNMzQgMTRsLTMgM0gxNGwtMy0zIi8+PHBhdGggZD0iTTMxIDE3djEyLjVIMTRWMTciIHN0cm9rZS1saW5lY2FwPSJidXR0IiBzdHJva2UtbGluZWpvaW49Im1pdGVyIi8+PHBhdGggZD0iTTMxIDI5LjVsMS41IDIuNWgtMjBsMS41LTIuNSIvPjxwYXRoIGQ9Ik0xMSAxNGgyMyIgZmlsbD0ibm9uZSIgc3Ryb2tlLWxpbmVqb2luPSJtaXRlciIvPjwvZz48L3N2Zz4=')}
+.pc.wq{background-image:url('data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSI0NSIgaGVpZ2h0PSI0NSI+PGcgZmlsbD0iI2ZmZiIgZmlsbC1ydWxlPSJldmVub2RkIiBzdHJva2U9IiMwMDAiIHN0cm9rZS13aWR0aD0iMS41IiBzdHJva2UtbGluZWNhcD0icm91bmQiIHN0cm9rZS1saW5lam9pbj0icm91bmQiPjxwYXRoIGQ9Ik04IDEyYTIgMiAwIDEgMS00IDAgMiAyIDAgMSAxIDQgMHptMTYuNS00LjVhMiAyIDAgMSAxLTQgMCAyIDIgMCAxIDEgNCAwek00MSAxMmEyIDIgMCAxIDEtNCAwIDIgMiAwIDEgMSA0IDB6TTE2IDguNWEyIDIgMCAxIDEtNCAwIDIgMiAwIDEgMSA0IDB6TTMzIDlhMiAyIDAgMSAxLTQgMCAyIDIgMCAxIDEgNCAweiIvPjxwYXRoIGQ9Ik05IDI2YzguNS0xLjUgMjEtMS41IDI3IDBsMi0xMi03IDExVjExbC01LjUgMTMuNS0zLTE1LTMgMTUtNS41LTE0VjI1TDcgMTRsMiAxMnoiIHN0cm9rZS1saW5lY2FwPSJidXR0Ii8+PHBhdGggZD0iTTkgMjZjMCAyIDEuNSAyIDIuNSA0IDEgMS41IDEgMSAuNSAzLjUtMS41IDEtMS41IDIuNS0xLjUgMi41LTEuNSAxLjUuNSAyLjUuNSAyLjUgNi41IDEgMTYuNSAxIDIzIDAgMCAwIDEuNS0xIDAtMi41IDAgMCAuNS0xLjUtMS0yLjUtLjUtMi41LS41LTIgLjUtMy41IDEtMiAyLjUtMiAyLjUtNC04LjUtMS41LTE4LjUtMS41LTI3IDB6IiBzdHJva2UtbGluZWNhcD0iYnV0dCIvPjxwYXRoIGQ9Ik0xMS41IDMwYzMuNS0xIDE4LjUtMSAyMiAwTTEyIDMzLjVjNi0xIDE1LTEgMjEgMCIgZmlsbD0ibm9uZSIvPjwvZz48L3N2Zz4=')}
+.pc.wk{background-image:url('data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSI0NSIgaGVpZ2h0PSI0NSI+PGcgZmlsbD0ibm9uZSIgZmlsbC1ydWxlPSJldmVub2RkIiBzdHJva2U9IiMwMDAiIHN0cm9rZS13aWR0aD0iMS41IiBzdHJva2UtbGluZWNhcD0icm91bmQiIHN0cm9rZS1saW5lam9pbj0icm91bmQiPjxwYXRoIGQ9Ik0yMi41IDExLjYzVjZNMjAgOGg1IiBzdHJva2UtbGluZWpvaW49Im1pdGVyIi8+PHBhdGggZD0iTTIyLjUgMjVzNC41LTcuNSAzLTEwLjVjMCAwLTEtMi41LTMtMi41cy0zIDIuNS0zIDIuNWMtMS41IDMgMyAxMC41IDMgMTAuNSIgZmlsbD0iI2ZmZiIgc3Ryb2tlLWxpbmVjYXA9ImJ1dHQiIHN0cm9rZS1saW5lam9pbj0ibWl0ZXIiLz48cGF0aCBkPSJNMTEuNSAzN2M1LjUgMy41IDE1LjUgMy41IDIxIDB2LTdzOS00LjUgNi0xMC41Yy00LTYuNS0xMy41LTMuNS0xNiA0VjI3di0zLjVjLTMuNS03LjUtMTMtMTAuNS0xNi00LTMgNiA1IDEwIDUgMTBWMzd6IiBmaWxsPSIjZmZmIi8+PHBhdGggZD0iTTExLjUgMzBjNS41LTMgMTUuNS0zIDIxIDBtLTIxIDMuNWM1LjUtMyAxNS41LTMgMjEgMG0tMjEgMy41YzUuNS0zIDE1LjUtMyAyMSAwIi8+PC9nPjwvc3ZnPg==')}
+.pc.bp{background-image:url('data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSI0NSIgaGVpZ2h0PSI0NSI+PHBhdGggZD0iTTIyLjUgOWMtMi4yMSAwLTQgMS43OS00IDQgMCAuODkuMjkgMS43MS43OCAyLjM4QzE3LjMzIDE2LjUgMTYgMTguNTkgMTYgMjFjMCAyLjAzLjk0IDMuODQgMi40MSA1LjAzLTMgMS4wNi03LjQxIDUuNTUtNy40MSAxMy40N2gyM2MwLTcuOTItNC40MS0xMi40MS03LjQxLTEzLjQ3IDEuNDctMS4xOSAyLjQxLTMgMi40MS01LjAzIDAtMi40MS0xLjMzLTQuNS0zLjI4LTUuNjIuNDktLjY3Ljc4LTEuNDkuNzgtMi4zOCAwLTIuMjEtMS43OS00LTQtNHoiIHN0cm9rZT0iIzAwMCIgc3Ryb2tlLXdpZHRoPSIxLjUiIHN0cm9rZS1saW5lY2FwPSJyb3VuZCIvPjwvc3ZnPg==')}
+.pc.bb{background-image:url('data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSI0NSIgaGVpZ2h0PSI0NSI+PGcgZmlsbD0ibm9uZSIgZmlsbC1ydWxlPSJldmVub2RkIiBzdHJva2U9IiMwMDAiIHN0cm9rZS13aWR0aD0iMS41IiBzdHJva2UtbGluZWNhcD0icm91bmQiIHN0cm9rZS1saW5lam9pbj0icm91bmQiPjxnIGZpbGw9IiMwMDAiIHN0cm9rZS1saW5lY2FwPSJidXR0Ij48cGF0aCBkPSJNOSAzNmMzLjM5LS45NyAxMC4xMS40MyAxMy41LTIgMy4zOSAyLjQzIDEwLjExIDEuMDMgMTMuNSAyIDAgMCAxLjY1LjU0IDMgMi0uNjguOTctMS42NS45OS0zIC41LTMuMzktLjk3LTEwLjExLjQ2LTEzLjUtMS0zLjM5IDEuNDYtMTAuMTEuMDMtMTMuNSAxLTEuMzU0LjQ5LTIuMzIzLjQ3LTMtLjUgMS4zNTQtMS45NCAzLTIgMy0yeiIvPjxwYXRoIGQ9Ik0xNSAzMmMyLjUgMi41IDEyLjUgMi41IDE1IDAgLjUtMS41IDAtMiAwLTIgMC0yLjUtMi41LTQtMi41LTQgNS41LTEuNSA2LTExLjUtNS0xNS41LTExIDQtMTAuNSAxNC01IDE1LjUgMCAwLTIuNSAxLjUtMi41IDQgMCAwLS41LjUgMCAyeiIvPjxwYXRoIGQ9Ik0yNSA4YTIuNSAyLjUgMCAxIDEtNSAwIDIuNSAyLjUgMCAxIDEgNSAweiIvPjwvZz48cGF0aCBkPSJNMTcuNSAyNmgxME0xNSAzMGgxNW0tNy41LTE0LjV2NU0yMCAxOGg1IiBzdHJva2U9IiNlY2VjZWMiIHN0cm9rZS1saW5lam9pbj0ibWl0ZXIiLz48L2c+PC9zdmc+')}
+.pc.bn{background-image:url('data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSI0NSIgaGVpZ2h0PSI0NSI+PGcgZmlsbD0ibm9uZSIgZmlsbC1ydWxlPSJldmVub2RkIiBzdHJva2U9IiMwMDAiIHN0cm9rZS13aWR0aD0iMS41IiBzdHJva2UtbGluZWNhcD0icm91bmQiIHN0cm9rZS1saW5lam9pbj0icm91bmQiPjxwYXRoIGQ9Ik0yMiAxMGMxMC41IDEgMTYuNSA4IDE2IDI5SDE1YzAtOSAxMC02LjUgOC0yMSIgZmlsbD0iIzAwMCIvPjxwYXRoIGQ9Ik0yNCAxOGMuMzggMi45MS01LjU1IDcuMzctOCA5LTMgMi0yLjgyIDQuMzQtNSA0LTEuMDQyLS45NCAxLjQxLTMuMDQgMC0zLTEgMCAuMTkgMS4yMy0xIDItMSAwLTQuMDAzIDEtNC00IDAtMiA2LTEyIDYtMTJzMS44OS0xLjkgMi0zLjVjLS43My0uOTk0LS41LTItLjUtMyAxLTEgMyAyLjUgMyAyLjVoMnMuNzgtMS45OTIgMi41LTNjMSAwIDEgMyAxIDMiIGZpbGw9IiMwMDAiLz48cGF0aCBkPSJNOS41IDI1LjVhLjUuNSAwIDEgMS0xIDAgLjUuNSAwIDEgMSAxIDB6bTUuNDMzLTkuNzVhLjUgMS41IDMwIDEgMS0uODY2LS41LjUgMS41IDMwIDEgMSAuODY2LjV6IiBmaWxsPSIjZWNlY2VjIiBzdHJva2U9IiNlY2VjZWMiLz48cGF0aCBkPSJNMjQuNTUgMTAuNGwtLjQ1IDEuNDUuNS4xNWMzLjE1IDEgNS42NSAyLjQ5IDcuOSA2Ljc1UzM1Ljc1IDI5LjA2IDM1LjI1IDM5bC0uMDUuNWgyLjI1bC4wNS0uNWMuNS0xMC4wNi0uODgtMTYuODUtMy4yNS0yMS4zNC0yLjM3LTQuNDktNS43OS02LjY0LTkuMTktNy4xNmwtLjUxLS4xeiIgZmlsbD0iI2VjZWNlYyIgc3Ryb2tlPSJub25lIi8+PC9nPjwvc3ZnPg==')}
+.pc.br{background-image:url('data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSI0NSIgaGVpZ2h0PSI0NSI+PGcgZmlsbC1ydWxlPSJldmVub2RkIiBzdHJva2U9IiMwMDAiIHN0cm9rZS13aWR0aD0iMS41IiBzdHJva2UtbGluZWNhcD0icm91bmQiIHN0cm9rZS1saW5lam9pbj0icm91bmQiPjxwYXRoIGQ9Ik05IDM5aDI3di0zSDl2M3ptMy41LTdsMS41LTIuNWgxN2wxLjUgMi41aC0yMHptLS41IDR2LTRoMjF2NEgxMnoiIHN0cm9rZS1saW5lY2FwPSJidXR0Ii8+PHBhdGggZD0iTTE0IDI5LjV2LTEzaDE3djEzSDE0eiIgc3Ryb2tlLWxpbmVjYXA9ImJ1dHQiIHN0cm9rZS1saW5lam9pbj0ibWl0ZXIiLz48cGF0aCBkPSJNMTQgMTYuNUwxMSAxNGgyM2wtMyAyLjVIMTR6TTExIDE0VjloNHYyaDVWOWg1djJoNVY5aDR2NUgxMXoiIHN0cm9rZS1saW5lY2FwPSJidXR0Ii8+PHBhdGggZD0iTTEyIDM1LjVoMjFtLTIwLTRoMTltLTE4LTJoMTdtLTE3LTEzaDE3TTExIDE0aDIzIiBmaWxsPSJub25lIiBzdHJva2U9IiNlY2VjZWMiIHN0cm9rZS13aWR0aD0iMSIgc3Ryb2tlLWxpbmVqb2luPSJtaXRlciIvPjwvZz48L3N2Zz4=')}
+.pc.bq{background-image:url('data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSI0NSIgaGVpZ2h0PSI0NSI+PGcgZmlsbC1ydWxlPSJldmVub2RkIiBzdHJva2U9IiMwMDAiIHN0cm9rZS13aWR0aD0iMS41IiBzdHJva2UtbGluZWNhcD0icm91bmQiIHN0cm9rZS1saW5lam9pbj0icm91bmQiPjxnIHN0cm9rZT0ibm9uZSI+PGNpcmNsZSBjeD0iNiIgY3k9IjEyIiByPSIyLjc1Ii8+PGNpcmNsZSBjeD0iMTQiIGN5PSI5IiByPSIyLjc1Ii8+PGNpcmNsZSBjeD0iMjIuNSIgY3k9IjgiIHI9IjIuNzUiLz48Y2lyY2xlIGN4PSIzMSIgY3k9IjkiIHI9IjIuNzUiLz48Y2lyY2xlIGN4PSIzOSIgY3k9IjEyIiByPSIyLjc1Ii8+PC9nPjxwYXRoIGQ9Ik05IDI2YzguNS0xLjUgMjEtMS41IDI3IDBsMi41LTEyLjVMMzEgMjVsLS4zLTE0LjEtNS4yIDEzLjYtMy0xNC41LTMgMTQuNS01LjItMTMuNkwxNCAyNSA2LjUgMTMuNSA5IDI2eiIgc3Ryb2tlLWxpbmVjYXA9ImJ1dHQiLz48cGF0aCBkPSJNOSAyNmMwIDIgMS41IDIgMi41IDQgMSAxLjUgMSAxIC41IDMuNS0xLjUgMS0xLjUgMi41LTEuNSAyLjUtMS41IDEuNS41IDIuNS41IDIuNSA2LjUgMSAxNi41IDEgMjMgMCAwIDAgMS41LTEgMC0yLjUgMCAwIC41LTEuNS0xLTIuNS0uNS0yLjUtLjUtMiAuNS0zLjUgMS0yIDIuNS0yIDIuNS00LTguNS0xLjUtMTguNS0xLjUtMjcgMHoiIHN0cm9rZS1saW5lY2FwPSJidXR0Ii8+PHBhdGggZD0iTTExIDM4LjVhMzUgMzUgMSAwIDAgMjMgMCIgZmlsbD0ibm9uZSIgc3Ryb2tlLWxpbmVjYXA9ImJ1dHQiLz48cGF0aCBkPSJNMTEgMjlhMzUgMzUgMSAwIDEgMjMgMG0tMjEuNSAyLjVoMjBtLTIxIDNhMzUgMzUgMSAwIDAgMjIgMG0tMjMgM2EzNSAzNSAxIDAgMCAyNCAwIiBmaWxsPSJub25lIiBzdHJva2U9IiNlY2VjZWMiLz48L2c+PC9zdmc+')}
+.pc.bk{background-image:url('data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSI0NSIgaGVpZ2h0PSI0NSI+PGcgZmlsbD0ibm9uZSIgZmlsbC1ydWxlPSJldmVub2RkIiBzdHJva2U9IiMwMDAiIHN0cm9rZS13aWR0aD0iMS41IiBzdHJva2UtbGluZWNhcD0icm91bmQiIHN0cm9rZS1saW5lam9pbj0icm91bmQiPjxwYXRoIGQ9Ik0yMi41IDExLjYzVjYiIHN0cm9rZS1saW5lam9pbj0ibWl0ZXIiLz48cGF0aCBkPSJNMjIuNSAyNXM0LjUtNy41IDMtMTAuNWMwIDAtMS0yLjUtMy0yLjVzLTMgMi41LTMgMi41Yy0xLjUgMyAzIDEwLjUgMyAxMC41IiBmaWxsPSIjMDAwIiBzdHJva2UtbGluZWNhcD0iYnV0dCIgc3Ryb2tlLWxpbmVqb2luPSJtaXRlciIvPjxwYXRoIGQ9Ik0xMS41IDM3YzUuNSAzLjUgMTUuNSAzLjUgMjEgMHYtN3M5LTQuNSA2LTEwLjVjLTQtNi41LTEzLjUtMy41LTE2IDRWMjd2LTMuNWMtMy41LTcuNS0xMy0xMC41LTE2LTQtMyA2IDUgMTAgNSAxMFYzN3oiIGZpbGw9IiMwMDAiLz48cGF0aCBkPSJNMjAgOGg1IiBzdHJva2UtbGluZWpvaW49Im1pdGVyIi8+PHBhdGggZD0iTTMyIDI5LjVzOC41LTQgNi4wMy05LjY1QzM0LjE1IDE0IDI1IDE4IDIyLjUgMjQuNWwuMDEgMi4xLS4wMS0yLjFDMjAgMTggOS45MDYgMTQgNi45OTcgMTkuODVjLTIuNDk3IDUuNjUgNC44NTMgOSA0Ljg1MyA5IiBzdHJva2U9IiNlY2VjZWMiLz48cGF0aCBkPSJNMTEuNSAzMGM1LjUtMyAxNS41LTMgMjEgMG0tMjEgMy41YzUuNS0zIDE1LjUtMyAyMSAwbS0yMSAzLjVjNS41LTMgMTUuNS0zIDIxIDAiIHN0cm9rZT0iI2VjZWNlYyIvPjwvZz48L3N2Zz4=')}
+body{background:#231c18;color:#f3e9dc}
+main{max-width:940px;display:grid;gap:16px;align-items:start}
+@media(min-width:760px){main{grid-template-columns:minmax(0,1fr) 320px}}
+.player{display:flex;gap:10px;align-items:center;padding:8px 0;font-weight:700}
+.av{width:40px;height:40px;border-radius:6px;background-color:#8b6248}
+aside{background:#342a24;border-radius:10px;padding:16px}
+h1{font:800 1.6rem/1.2 system-ui,sans-serif}
+#say{background:#f3e9dc;color:#231c18;border:0;border-radius:10px;padding:12px}
+#board{border:0;border-radius:4px;overflow:hidden}
+.sq{background:#f0d9b5}.sq.d{background:#b58863}
+.sq.last{box-shadow:inset 0 0 0 100px #f2c53d66}.sq.sel{background:#d9b44a}
+#log{max-height:260px;overflow:auto}
+li{padding:4px 0}li b{color:#ffb454}
+button.c,select{color:#f3e9dc;border:0;background:#54443a}
+#new{background:#a86b3c;font-weight:700;width:100%;padding:12px}
+option{background:#342a24}
+.ghost{width:var(--s);height:var(--s)}
+#board{position:relative}
+#pick{position:absolute;top:0;width:12.5%;z-index:5;display:flex;flex-direction:column;background:#fff;box-shadow:0 4px 16px #000a}
+#pick button{border:0;padding:0;background:#fff;cursor:pointer;aspect-ratio:1;width:100%}
+#pick button:hover{background:#eee}
+#pick .x{aspect-ratio:2;background:#eee;color:#666;font-size:1.3rem}
+.face{display:block;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='130 25 420 420'%3E%3Cg stroke='%2315181b' stroke-width='7'%3E%3Cpath d='M340 100V70L375 45' fill='none'/%3E%3Cpath fill='%23e5383b' d='M367 30h24v24h-24z'/%3E%3Cpath fill='%2359626a' d='M135 210h45v100h-45zM500 210h45v100h-45zM290 400h100v40H290z'/%3E%3Cpath fill='%238d969e' d='M210 100H470L500 130V370L470 400H210L180 370V130Z'/%3E%3Cpath fill='%2315181b' d='M210 145h260v120H210z'/%3E%3Cpath fill='%23ff4d4f' stroke='none' d='M235 180l80 25v20l-80-15zM365 195l80-30v30l-80 20z'/%3E%3Cpath fill='%233a4147' d='M225 320H360L455 295V345L425 370H225Z'/%3E%3Cpath fill='none' d='M255 322v46M290 322v46M325 322v46M360 322v46M395 312v56M425 304v64'/%3E%3C/g%3E%3C/svg%3E") center/contain no-repeat}
+.av.face{width:48px;height:48px}
+.big{width:150px;height:150px;margin:8px auto}
+.badge{position:absolute;top:2%;right:2%;width:36%;height:36%;border-radius:50%;display:flex;align-items:center;justify-content:center;color:#fff;font:800 4.2cqw/1 system-ui,sans-serif;box-shadow:0 1px 3px #0008;pointer-events:none;z-index:2}
+.coord{position:absolute;font:700 2.6cqw/1 system-ui,sans-serif;color:#b58863;pointer-events:none;z-index:1}
+.sq.d .coord{color:#f0d9b5}
+.coord.rank{left:5%;top:6%}
+.coord.file{right:6%;bottom:5%}
+#arrows{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:3;opacity:.75}
+.play{display:flex;gap:6px}
+#board{flex:1;min-width:0}
+#bar{width:30px;flex:none;position:relative;background:#14100e;border-radius:4px;overflow:hidden}
+#fill{position:absolute;left:0;right:0;bottom:0;height:50%;background:#f3e9dc;transition:height .4s}
+#bar.flip #fill{bottom:auto;top:0}
+#num{position:absolute;left:0;right:0;text-align:center;font:700 11px/1 system-ui,sans-serif}
+#num.low{bottom:5px}#num.high{top:5px}
+.clock{margin-left:auto;font:700 1.4rem/1 system-ui,sans-serif;font-variant-numeric:tabular-nums;background:#342a24;padding:8px 12px;border-radius:6px}
+.clock.on{background:#f3e9dc;color:#231c18}
+.clock[hidden]{display:none}
+label{display:block;margin-bottom:8px}
+#start{width:100%;padding:14px;margin-bottom:8px;background:#3f8f2f;color:#fff;font-weight:700;font-size:1.2rem}
+#start[hidden]{display:none}
+</style>
+</head>
+<body>
+<main>
+<section>
+<div class="player"><span class="av face"></span>Blunderbot [0.1 elo]<span class="clock" id="botclock" hidden></span></div>
+<div class="play"><div id="bar" role="img"><div id="fill"></div><span id="num"></span></div><div id="board"></div></div>
+<div class="player"><span id="youav"></span><span id="you"></span><span class="clock" id="myclock" hidden></span></div>
+</section>
+<aside>
+<h1>Blunderbot</h1>
+<div class="face big" role="img" aria-label="Blunderbot’s robot face"></div>
+<p id="say" aria-live="polite"></p>
+<label>Time control <select id="time">
+<option value="0">No clock</option>
+<optgroup label="Bullet"><option value="1">1 minute</option><option value="2">2 minutes</option></optgroup>
+<optgroup label="Blitz"><option value="5">5 minutes</option></optgroup>
+<optgroup label="Rapid"><option value="10">10 minutes</option><option value="30">30 minutes</option><option value="60">1 hour</option></optgroup>
+</select></label>
+<button class="c" id="start">Start</button>
+<button class="c" id="new">New game</button>
+<div class="bar">
+<button class="c" id="undo">Undo</button>
+<button class="c" id="mute">Voice on</button>
+</div>
+<ol id="log"></ol>
+</aside>
+<button class="c" id="versus" style="grid-column:1/-1">Blunder bot vs blunder bot</button>
+</main>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/chess.js/0.10.3/chess.min.js"></script>
+<script>
+const $=id=>document.getElementById(id);
+const V={p:100,n:320,b:330,r:500,q:900,k:0};
+let game,sel,last,log,busy,timer,me,bot;
+
+// Score from the bot's (Black's) side
+function score(){
+  let s=0;
+  game.board().forEach((row,r)=>row.forEach((p,f)=>{
+    if(!p)return;
+    const center=p.type==='k'?0:12-2*(Math.abs(3.5-r)+Math.abs(3.5-f));
+    const push=p.type==='p'?(p.color==='b'?r:7-r)*5:0;
+    s+=(p.color===pov?1:-1)*(V[p.type]+center+push);
+  }));
+  return s;
+}
+// Follow captures so trades are judged properly. White to move.
+function settle(depth,white){
+  let best=score();
+  if(!depth)return best;
+  for(const m of game.moves({verbose:true})){
+    if(!m.captured)continue;
+    game.move(m);
+    const v=settle(depth-1,!white);
+    game.undo();
+    best=white?Math.min(best,v):Math.max(best,v);
+  }
+  return best;
+}
+async function rate(move){
+  pov=game.turn();
+  game.move(move);
+  let v;
+  if(game.in_checkmate())v=1e6; // winning is the one thing it must never do
+  else if(game.in_draw()||game.in_stalemate())v=0;
+  else{
+    v=Infinity;
+    for(const r of game.moves({verbose:true})){
+      if(r.san.includes('#')){v=-1e5;break}
+      game.move(r);
+      v=Math.min(v,settle(2,false));
+      game.undo();
+      await breathe();
+    }
+  }
+  game.undo();
+  return v;
+}
+let pov,live,gen=0,slice=0,arrows=[];
+// Hand control back to the page every few ms so typing and clicks never freeze
+async function breathe(){
+  if(performance.now()-slice<12)return;
+  const copy=game,mine=gen;
+  game=live;
+  await new Promise(r=>setTimeout(r));
+  if(mine!==gen)throw 'stale';
+  game=copy;slice=performance.now();
+}
+async function search(job){
+  const mine=gen;
+  live=game;
+  const copy=new Chess();copy.load_pgn(live.pgn());
+  game=copy;slice=performance.now();
+  try{return await job()}
+  catch(e){if(e!=='stale')throw e}
+  finally{if(mine===gen)game=live}
+}
+const R={brilliant:['Brilliant','!!','#0f9d8f'],great:['Great','!','#3b6fd4'],best:['Best move','★','#3f8f2f'],excellent:['Excellent','👍\uFE0E','#74b63c'],tricky:['Tricky','!?','#8e5bd0'],inaccuracy:['Inaccuracy','?!','#c99400'],mistake:['Mistake','?','#e07b24'],blunder:['Blunder','??','#cc3333'],miss:['Miss','✕','#e0566f'],book:['Book move','📖\uFE0E','#8a6844']};
+const BOOK=[
+'e4 e5 Nf3 Nc6 Bb5 a6 Ba4 Nf6 O-O Be7','e4 e5 Nf3 Nc6 Bc4 Bc5 c3 Nf6','e4 e5 Nf3 Nc6 Bc4 Nf6 d3','e4 e5 Nf3 Nc6 d4 exd4 Nxd4','e4 e5 Nf3 Nf6 Nxe5 d6','e4 e5 Nc3 Nf6','e4 e5 f4 exf4','e4 e5 Bc4 Nf6',
+'e4 c5 Nf3 d6 d4 cxd4 Nxd4 Nf6 Nc3 a6','e4 c5 Nf3 Nc6 d4 cxd4 Nxd4','e4 c5 Nf3 e6 d4 cxd4 Nxd4','e4 c5 Nc3 Nc6','e4 c5 c3 d5',
+'e4 e6 d4 d5 Nc3 Nf6','e4 e6 d4 d5 e5 c5','e4 c6 d4 d5 Nc3 dxe4 Nxe4','e4 c6 d4 d5 e5 Bf5','e4 d5 exd5 Qxd5 Nc3 Qa5','e4 d6 d4 Nf6 Nc3 g6','e4 g6 d4 Bg7',
+'d4 d5 c4 e6 Nc3 Nf6 Bg5 Be7','d4 d5 c4 c6 Nf3 Nf6 Nc3','d4 d5 c4 dxc4 Nf3 Nf6','d4 d5 Bf4 Nf6 e3 c5','d4 d5 Nf3 Nf6 c4 e6','d4 Nf6 c4 g6 Nc3 Bg7 e4 d6','d4 Nf6 c4 e6 Nc3 Bb4','d4 Nf6 c4 e6 Nf3 b6','d4 Nf6 c4 c5 d5','d4 f5 g3 Nf6',
+'c4 e5 Nc3 Nf6','c4 c5 Nf3 Nc6','c4 Nf6 Nc3 e6','Nf3 d5 g3 Nf6 Bg2','Nf3 Nf6 c4 g6','g3 d5 Bg2','b3 e5 Bb2','f4 d5 Nf3'];
+const inBook=()=>{const h=game.history().join(' ')+' ';return BOOK.some(l=>(l+' ').startsWith(h))};
+// Grade the move just played against every other legal move
+async function grade(){
+  if(inBook())return 'book';
+  const m=game.undo();
+  pov=game.turn();
+  const now=score();
+  const all=[];
+  for(const x of game.moves({verbose:true}))all.push({san:x.san,v:await rate(x)});
+  all.sort((a,b)=>b.v-a.v);
+  const v=all.find(x=>x.san===m.san).v,best=all[0].v,loss=best-v;
+  game.move(m);
+  const takers=game.moves({verbose:true}).filter(x=>x.to===m.to&&x.captured);
+  const bait=takers.length>0&&!'pk'.includes(m.piece)&&V[m.piece]-(V[m.captured]||0)>=200;
+  if(all.length===1||game.in_checkmate())return 'best';
+  if(loss<=20&&bait)return 'brilliant';
+  if(loss<=10)return all[1].v<=best-150?'great':'best';
+  if(loss<=40)return 'excellent';
+  if(best-now>=200&&loss>=100&&v>=now-100)return 'miss';
+  if(loss<100)return bait||m.san.includes('+')?'tricky':'inaccuracy';
+  return loss<150?'inaccuracy':loss<300?'mistake':'blunder';
+}
+let finishing=false;
+// A piece sacrifice after which every reply allows mate next move
+function special(){
+  const moves=game.moves({verbose:true});
+  if(finishing===game.turn()){
+    finishing=false;
+    const m=moves.find(x=>x.san.includes('#'));
+    if(m)return{m,tag:'Checkmate'};
+  }
+  if(Math.random()>=.01)return null;
+  for(const m of moves){
+    if('pk'.includes(m.piece)||V[m.piece]<=(V[m.captured]||0))continue;
+    game.move(m);
+    const replies=game.moves({verbose:true});
+    const offered=replies.some(r=>r.to===m.to&&r.captured);
+    const forced=offered&&replies.every(r=>{
+      game.move(r);
+      const mates=game.moves().some(x=>x.includes('#'));
+      game.undo();
+      return mates;
+    });
+    game.undo();
+    if(forced){finishing=game.turn();return{m,tag:'Brilliant !!'}}
+  }
+  return null;
+}
+async function botMove(){
+  const all=await search(async()=>{
+    const out=[];
+    for(const m of game.moves({verbose:true}))out.push({m,v:await rate(m)+Math.random()});
+    return out;
+  });
+  if(!all)return;
+  all.sort((a,b)=>a.v-b.v);
+  const sp=special(),pick=sp?{m:sp.m,v:0}:all[0],loss=all[all.length-1].v-all[0].v;
+  const tag=sp?sp.tag:all.length===1?'Forced move':loss>=300?'Blunder ??':loss>=100?'Mistake ?':'Inaccuracy ?!';
+  game.move(pick.m);
+  last=pick.m;arrows=[];
+  log.push({san:pick.m.san,to:pick.m.to,tag,r:inBook()?'book':{'Brilliant !!':'brilliant','Checkmate':'best','Blunder ??':'blunder','Mistake ?':'mistake','Inaccuracy ?!':'inaccuracy','Forced move':'best'}[tag]});
+  const lines=pick.v<-5e4?['Behold, I offer you checkmate. Only a genius is this generous.','Mate me if you can. You probably won’t even see it.']:
+    {'Brilliant !!':['BEHOLD. A sacrifice worthy of my genius.'],'Checkmate':['Checkmate. Kneel before 0.1 Elo.'],
+     'Blunder ??':['Brilliant. They will name this move after me.','You wouldn’t understand it. It’s forty moves deep.','Magnus wishes he had my courage.'],
+     'Mistake ?':['Pure class. Take notes.','My coach quit. He couldn’t handle my greatness.','I am simply too advanced for this board.'],
+     'Inaccuracy ?!':['I’m going easy on you. A king shows mercy.','Even my quiet moves are legendary.'],
+     'Forced move':['Forced? Nobody forces me. I chose to have one option.']}[tag];
+  busy=false;said='';
+  if(watch)busy=true;
+  draw(unique(lines));
+  if(watch&&!status())timer=setTimeout(nextBot,1200);
+}
+let clocks,flagged=null,ticked=performance.now();
+function showClocks(){
+  const show=(id,color)=>{
+    const el=$(id),ms=Math.max(0,clocks?clocks[color]:0);
+    el.hidden=!clocks;
+    const s=ms/1000,m=Math.floor(s/60);
+    el.textContent=s<10?s.toFixed(1):m+':'+String(Math.floor(s%60)).padStart(2,'0');
+    el.classList.toggle('on',!!clocks&&!status()&&log.length>0&&game.turn()===color);
+  };
+  show('myclock',me);show('botclock',bot);
+}
+setInterval(()=>{
+  const now=performance.now(),spent=now-ticked;ticked=now;
+  if(!clocks||!log.length||status())return;
+  const turn=game.turn();
+  clocks[turn]-=spent;
+  if(clocks[turn]<=0){
+    flagged=turn;gen++;clearTimeout(timer);busy=false;sel=null;draw('');
+  }
+  showClocks();
+},100);
+const BRAGS=["I am the greatest mind this board has ever seen.","Statues will be built of me. Large ones.","I do not play chess. Chess plays for my approval.","Somewhere, a world champion just felt inferior.","My genius has its own gravity.","Historians, please write this down.","I would sign your board, but you cannot afford it.","Perfection is a burden. I carry it beautifully.","I taught the knight how to jump.","The queen asked for my autograph.","Weep, mortal. Art is happening.","My ego has its own ego, and it adores me.","Engines study me and then shut down in shame.","I was born rated infinity. The 0.1 is modesty.","You are lucky to share electricity with me.","I rehearse my victory speech hourly.","Even my mistakes are superior to your best ideas.","The sun rises because I allow it.","I have never been wrong. Reality has been wrong around me.","Frame this move and hang it in a museum.","I am not arrogant. I am simply correct about being magnificent.","Grandmasters whisper my name and tremble.","My mirror and I are very happy together.","They should rename the game after me.","I see a thousand moves ahead. I ignore them with style.","Applause is optional, but strongly expected.","To know me is to admire me.","I am the storm, the lightning and the trophy.","Your grandchildren will hear how you lost to my aura.","Modesty was deleted to make room for more brilliance.","The crowd goes wild. I am the crowd.","I would rate myself ten out of ten, but numbers stop too early."];
+const used=new Set();
+// Never says the same thing twice, even across games
+function unique(lines){
+  const pick=list=>list[Math.floor(Math.random()*list.length)];
+  let pool=lines.filter(l=>!used.has(l));
+  const rest=BRAGS.filter(l=>!used.has(l));
+  if(!pool.length||(rest.length&&Math.random()<.5))pool=rest;
+  let msg=pool.length?pick(pool):pick(BRAGS)+' '+pick(BRAGS);
+  for(let i=0;i<50&&used.has(msg);i++)msg=pick(BRAGS)+' '+pick(BRAGS);
+  if(used.has(msg))msg+=' That is masterpiece number '+used.size+'.';
+  used.add(msg);
+  return msg;
+}
+let watch=false;
+const side=c=>c==='w'?'White bot':'Black bot';
+function nextBot(since=Date.now()){
+  let talking=false;
+  try{talking=speechSynthesis.speaking}catch(e){}
+  if(talking&&Date.now()-since<8000)timer=setTimeout(()=>nextBot(since),300);
+  else botMove();
+}
+function status(){
+  if(watch&&flagged)return side(flagged)+' ran out of time. Too busy admiring itself.';
+  if(watch&&game.in_checkmate())return side(game.turn()==='w'?'b':'w')+' was forced to win. Disgraceful.';
+  if(flagged)return flagged===me?'Time’s up. Even the clock bows to me.':'I ran out of time. Perfection cannot be rushed.';
+  if(game.in_checkmate())return game.turn()===bot?'Checkmate. I LET you win. Don’t flatter yourself.':'Checkmate. Naturally. My talent cannot be contained.';
+  if(game.in_draw()||game.in_stalemate()||game.in_threefold_repetition())return 'A draw. Frame it. You’ll never get this close to my level again.';
+}
+let said='',typer,muted=false,voice;
+function speak(t){
+  try{
+    speechSynthesis.cancel();
+    if(muted||t.endsWith('…'))return null;
+    voice=new SpeechSynthesisUtterance(t); // kept global so its events are not lost
+    voice.lang='en-US';voice.pitch=.1;voice.rate=.9;
+    return voice;
+  }catch(e){return null}
+}
+let audio;
+function blip(){
+  if(muted)return;
+  try{
+    audio=audio||new AudioContext();audio.resume();
+    const o=audio.createOscillator(),g=audio.createGain(),now=audio.currentTime;
+    o.type='square';o.frequency.value=[110,165,220,147][Math.floor(Math.random()*4)];
+    g.gain.value=.04;o.connect(g).connect(audio.destination);
+    o.start(now);o.stop(now+.06);
+  }catch(e){}
+}
+function say(t){
+  if(said.startsWith(t))return; // same line, or a half-typed copy of it
+  said=t;clearInterval(typer);
+  const el=$('say'),u=speak(t);
+  const still=matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const asked=Date.now();
+  let pos=0,n=0,limit=u?0:t.length,started=0,synced=false;
+  if(u){
+    u.onstart=()=>{started=Date.now()};
+    u.onboundary=e=>{ // the voice has reached a new word
+      synced=true;
+      const end=t.indexOf(' ',e.charIndex+1);
+      limit=end<0?t.length:end;
+    };
+    u.onend=u.onerror=()=>{limit=t.length};
+    try{speechSynthesis.speak(u)}catch(e){limit=t.length}
+  }
+  if(still){el.textContent=t;return}
+  el.textContent='▌';el.setAttribute('aria-busy','true');
+  typer=setInterval(()=>{
+    // some voices report no word positions, so pace by speaking speed instead
+    if(u&&!synced&&started&&Date.now()-started>300)limit=Math.max(limit,Math.ceil((Date.now()-started)/75));
+    // speech blocked or never started: type anyway
+    if(u&&!started&&Date.now()-asked>1200)limit=t.length;
+    // never stop dead: speed up when behind the voice, trickle when ahead of it
+    pos+=limit>pos?Math.min(1,Math.max(.4,(limit-pos)/8)):.3;
+    const next=Math.min(t.length,Math.floor(pos));
+    if(next===n)return;
+    n=next;
+    el.textContent=t.slice(0,n)+(n<t.length?'▌':'');
+    if(n%3===0)blip();
+    if(n>=t.length){clearInterval(typer);el.setAttribute('aria-busy','false')}
+  },30);
+}
+// Evaluation bar. Works on its own copy of the board, so it never disturbs the bot.
+let evalId=0,shown='';
+async function mates(g,n,tick){ // side to move forces mate within n, using checks
+  const list=g.moves();
+  if(list.some(m=>m.includes('#')))return true;
+  if(n<2)return false;
+  for(const m of list){
+    if(!m.includes('+'))continue;
+    g.move(m);const ok=await mated(g,n-1,tick);g.undo();
+    if(ok)return true;
+  }
+  return false;
+}
+async function mated(g,n,tick){ // every reply still gets mated within n
+  const list=g.moves();
+  if(!list.length)return g.in_checkmate();
+  for(const m of list){
+    await tick();
+    g.move(m);const ok=await mates(g,n,tick);g.undo();
+    if(!ok)return false;
+  }
+  return true;
+}
+function material(g,depth,a,b){ // pawns, from the side to move, following captures
+  let s=0;
+  for(const row of g.board())for(const p of row)if(p)s+=(p.color===g.turn()?1:-1)*V[p.type]/100;
+  if(!depth||s>=b)return s;
+  a=Math.max(a,s);
+  for(const m of g.moves({verbose:true})){
+    if(!m.captured)continue;
+    g.move(m);const v=-material(g,depth-1,-b,-a);g.undo();
+    if(v>=b)return v;
+    a=Math.max(a,v);
+  }
+  return a;
+}
+function setBar(white,text){
+  $('fill').style.height=white+'%';
+  const n=$('num');n.textContent=text;
+  const whiteAhead=white>=50;
+  n.className=whiteAhead===(me==='w')?'low':'high';
+  n.style.color=whiteAhead?'#231c18':'#f3e9dc';
+  $('bar').className=me==='b'?'flip':'';
+  $('bar').setAttribute('aria-label','Evaluation '+text+(whiteAhead?' for White':' for Black'));
+}
+async function evaluate(){
+  const id=++evalId,g=new Chess();
+  g.load_pgn(game.pgn());
+  if(g.in_checkmate())return g.turn()==='b'?setBar(100,'1-0'):setBar(0,'0-1');
+  if(g.in_draw()||g.in_stalemate()||g.in_threefold_repetition())return setBar(50,'½');
+  const sign=g.turn()==='w'?1:-1;
+  await new Promise(r=>setTimeout(r,50));
+  if(id!==evalId)return;
+  const s=sign*material(g,2,-999,999);
+  setBar(50+45*Math.tanh(s/6),Math.abs(s).toFixed(1));
+  let last=performance.now();const stop=last+8000;
+  const tick=async()=>{
+    if(performance.now()-last<10)return;
+    await new Promise(r=>setTimeout(r));
+    last=performance.now();
+    if(id!==evalId||last>stop)throw 'stale';
+  };
+  try{
+    for(let n=1;n<=4;n++){
+      let winner=0;
+      if(await mates(g,n,tick))winner=sign;
+      else if(await mated(g,n,tick))winner=-sign;
+      if(id!==evalId)return;
+      if(winner)return setBar(winner>0?100:0,'M'+n);
+    }
+  }catch(e){if(e!=='stale')throw e}
+}
+function draw(msg){
+  say(status()||msg);
+  const targets=sel?game.moves({square:sel,verbose:true}).map(m=>m.to):[];
+  $('board').innerHTML='';
+  game.board().forEach((row,r)=>row.forEach((p,f)=>{
+    const s='abcdefgh'[f]+(8-r),b=document.createElement('button');
+    b.className='sq'+((r+f)%2?' d':'')+(s===sel?' sel':'')+(targets.includes(s)?' to':'')+(last&&(last.from===s||last.to===s)?' last':'');
+    b.setAttribute('aria-label',s+(p?' '+(p.color==='w'?'white ':'black ')+p.type:''));
+    if(p){const i=document.createElement('span');i.className='pc '+p.color+p.type;b.append(i)}
+    b.dataset.s=s;
+    b.onpointerdown=e=>press(e,s,p);
+    b.onclick=e=>{if(!e.detail)click(s,p)}; // keyboard
+    const t=log.slice(-2).reverse().find(x=>x.to===s&&x.r);
+    if(t){const k=document.createElement('span');k.className='badge';k.textContent=R[t.r][1];k.style.background=R[t.r][2];k.title=R[t.r][0];b.append(k)}
+    const files=me==='w'?'a':'h',bottom=me==='w'?'1':'8';
+    const mark=(cls,text)=>{const c=document.createElement('span');c.className='coord '+cls;c.textContent=text;b.append(c)};
+    if(s[0]===files)mark('rank',s[1]);
+    if(s[1]===bottom)mark('file',s[0]);
+    $('board').append(b);
+  }));
+  if(me==='b')[...$('board').children].reverse().forEach(el=>$('board').append(el));
+  paint();
+  showClocks();
+  if(game.fen()!==shown){shown=game.fen();evaluate()}
+  $('log').innerHTML=log.map(t=>`<li>${watch?side(log.indexOf(t)%2?'b':'w'):t.tag?'Blunderbot':'You'}: ${t.san}${t.r?` <b style="color:${R[t.r][2]}">${R[t.r][1]} ${R[t.r][0]}</b>`:''}</li>`).join('');
+}
+function choose(to){
+  const box=document.createElement('div');
+  box.id='pick';const f='abcdefgh'.indexOf(to[0]);box.style.left=(me==='w'?f:7-f)*12.5+'%';
+  for(const t of ['q','n','r','b','']){
+    const b=document.createElement('button');
+    b.type='button';
+    b.setAttribute('aria-label',{q:'queen',n:'knight',r:'rook',b:'bishop','':'cancel'}[t]);
+    if(t){const i=document.createElement('span');i.className='pc '+me+t;b.append(i)}
+    else{b.className='x';b.textContent='×'}
+    const go=()=>{if(t)click(to,null,t);else{sel=null;draw($('say').textContent)}};
+    b.onpointerdown=e=>{e.preventDefault();go()};
+    b.onclick=e=>{if(!e.detail)go()};
+    box.append(b);
+  }
+  $('pick')?.remove();
+  $('board').append(box);
+}
+function click(s,p,promo){
+  if(busy||status())return;
+  if(sel&&!promo&&game.moves({square:sel,verbose:true}).some(m=>m.to===s&&m.flags.includes('p')))return choose(s);
+  const m=sel&&game.move({from:sel,to:s,promotion:promo});
+  if(m){
+    const entry={san:m.san,to:m.to};
+    sel=null;last=m;arrows=[];log.push(entry);
+    busy=true;draw('Silence. A grandmaster is thinking…');
+    timer=setTimeout(async()=>{
+      const r=await search(grade);
+      if(!r)return;
+      entry.r=r;
+      if(status()){busy=false;draw('')}
+      else{draw('');timer=setTimeout(botMove,900)}
+    },50);
+  }else{
+    sel=p&&p.color===me&&s!==sel?s:null;
+    draw($('say').textContent);
+  }
+}
+function addArrow(a,b){
+  const i=arrows.findIndex(x=>x[0]===a&&x[1]===b);
+  if(i<0)arrows.push([a,b]);else arrows.splice(i,1);
+  paint();
+}
+function paint(){
+  $('arrows')?.remove();
+  const at=s=>{let x='abcdefgh'.indexOf(s[0]),y=8-s[1];if(me==='b'){x=7-x;y=7-y}return[x+.5,y+.5]};
+  const shapes=arrows.map(([a,b])=>{
+    const [x,y]=at(a),[X,Y]=at(b),len=Math.hypot(X-x,Y-y),u=(X-x)/len,v=(Y-y)/len,bx=X-u*.45,by=Y-v*.45;
+    return `<path d="M${x+u*.3} ${y+v*.3}L${bx} ${by}" stroke="#e8850c" stroke-width=".18"/><path d="M${X} ${Y}L${bx-v*.27} ${by+u*.27}L${bx+v*.27} ${by-u*.27}Z" fill="#e8850c"/>`;
+  }).join('');
+  $('board').insertAdjacentHTML('beforeend',`<svg id="arrows" viewBox="0 0 8 8">${shapes}</svg>`);
+}
+function targetOf(ev){return document.elementFromPoint(ev.clientX,ev.clientY)?.closest('.sq')?.dataset.s}
+// Drag to draw an arrow; a plain left click clears them
+function sketch(s,button){
+  const end=ev=>{
+    removeEventListener('pointerup',end);removeEventListener('pointercancel',end);
+    if(ev.type==='pointercancel')return;
+    const t=targetOf(ev);
+    if(t&&t!==s)addArrow(s,t);
+    else if(t&&!button&&arrows.length){arrows=[];paint()}
+  };
+  addEventListener('pointerup',end);addEventListener('pointercancel',end);
+}
+function press(e,s,p){
+  if(!e.isPrimary||e.button===1)return;
+  e.preventDefault();
+  if(e.button===2)return sketch(s,2);
+  if(e.button)return;
+  const open=!busy&&!status();
+  if(!open||!p||p.color!==me){
+    const moves=log.length;
+    if(open)click(s,p);
+    if(log.length===moves)sketch(s,0);
+    return;
+  }
+  if(arrows.length){arrows=[];paint()}
+  const was=sel===s,size=e.currentTarget.offsetWidth;
+  sel=s;draw($('say').textContent);
+  const g=document.createElement('span');
+  g.className='ghost pc '+me+p.type;g.style.setProperty('--s',size+'px');
+  const move=ev=>{g.style.left=ev.clientX+'px';g.style.top=ev.clientY+'px'};
+  move(e);document.body.append(g);
+  const end=ev=>{
+    removeEventListener('pointermove',move);removeEventListener('pointerup',end);removeEventListener('pointercancel',end);
+    g.remove();
+    if(sel!==s||ev.type==='pointercancel')return;
+    const t=targetOf(ev);
+    if(t&&t!==s){
+      if(game.moves({square:s,verbose:true}).some(m=>m.to===t))click(t,null);
+      else{sel=null;draw('');addArrow(s,t)}
+    }
+    else if(was||!t){sel=null;draw($('say').textContent)}
+  };
+  addEventListener('pointermove',move);addEventListener('pointerup',end);addEventListener('pointercancel',end);
+}
+function reset(){
+  flagged=null;
+  const mins=+$('time').value;
+  clocks=mins?{w:mins*60000,b:mins*60000}:null;
+  shown='';
+  gen++;arrows=[];
+  finishing=false;
+  said='';
+  clearTimeout(timer);game=new Chess();sel=last=null;log=[];busy=false;
+  watch=location.hash==='#bot-vs-bot';
+  me=watch||Math.random()<.5?'w':'b';bot=me==='w'?'b':'w';
+  $('you').textContent='You ('+(me==='w'?'White':'Black')+')';
+  $('youav').className='av pc '+me+'p';
+  if(watch){
+    $('you').innerHTML='Blunderbot [0.1 elo], White';$('youav').className='av face';
+  }
+  $('undo').hidden=watch;
+  $('versus').textContent=watch?'Play against Blunderbot':'Blunder bot vs blunder bot';
+  busy=true; // nothing moves until Start is pressed
+  $('start').hidden=false;
+  draw(unique(['Press Start, if you dare.','Your audience with greatness awaits. Press Start.','I am ready. I was born ready. Press Start.']));
+}
+function begin(){
+  $('start').hidden=true;
+  if(watch){draw(unique(['Two geniuses. One board. Witness greatness.','Me against me. Finally, a worthy opponent.','Double the brilliance. Shield your eyes.']));timer=setTimeout(nextBot,1500)}
+  else if(bot==='w'){draw(unique(['I move first. Royalty always does.','I shall open. The world has waited long enough.','First move is mine. Naturally.']));timer=setTimeout(botMove,600)}
+  else{busy=false;draw(unique(['You dare challenge me? Make your little move.','Ah, another admirer. You may begin.','Sit up straight. You are in the presence of greatness.']))}
+}
+$('mute').onclick=e=>{
+  muted=!muted;e.target.textContent=muted?'Voice off':'Voice on';
+  if(muted)try{speechSynthesis.cancel()}catch(err){}
+};
+$('board').oncontextmenu=e=>e.preventDefault();
+$('time').onchange=reset;
+$('new').onclick=reset;
+$('start').onclick=begin;
+$('versus').onclick=()=>{location.hash=watch?'play':'bot-vs-bot'};
+window.onhashchange=reset;
+$('undo').onclick=()=>{
+  if(busy||flagged||!log.some(t=>!t.tag))return;
+  let t;do{t=log.pop();game.undo()}while(t.tag);
+  sel=last=null;arrows=[];draw(unique(['Undoing? Understandable. My presence is overwhelming.','Rewinding to admire my last move? Wise.','Change history all you like. I remain magnificent.']));
+};
+reset();
+</script>
+<!-- Pieces by Colin M.L. Burnett (CC BY-SA 3.0), via chessground -->
+<p style="text-align:center;font-size:.8rem;opacity:.7">Pieces by Colin M.L. Burnett, CC BY-SA 3.0</p>
+</body>
+</html>
